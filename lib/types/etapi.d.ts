@@ -7,7 +7,9 @@
  *  - PATCH /notes/:id rejects a content field (PROPERTY_NOT_ALLOWED);
  *    content goes through PUT /notes/:id/content with text/plain body.
  *  - GET /notes/:id/content returns raw text (not JSON).
- *  - Attachment uploads take base64 in the JSON body; downloads are binary.
+ *  - Attachment uploads take base64 in the JSON body (POST /attachments
+ *    stores the string verbatim — never base64-decodes it); binary content
+ *    is finalized via PUT /attachments/:id/content. Downloads are binary.
  */
 import type { CreateAttachmentPayload, CreateBranchPayload, CalendarNoteType, TriliumAppInfo, TriliumAttachment, TriliumAttribute, TriliumBranch, TriliumChildSummary, TriliumConfig, TriliumNote, TriliumRecentChange, TriliumRevision, TriliumSearchResult } from './protocol.ts';
 /** Error carrying ETAPI's {status, code, message} shape. */
@@ -92,6 +94,8 @@ export declare class TriliumEtapi {
     getAttachment(attachmentId: string): Promise<TriliumAttachment>;
     createAttachment(payload: CreateAttachmentPayload): Promise<TriliumAttachment>;
     deleteAttachment(attachmentId: string): Promise<void>;
+    /** Set attachment content as raw binary (PUT /attachments/:id/content). */
+    putAttachmentContent(attachmentId: string, content: Uint8Array): Promise<void>;
     /** Attachment content (binary; returns the bytes). */
     getAttachmentContent(attachmentId: string): Promise<{
         buffer: ArrayBuffer;

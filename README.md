@@ -1,16 +1,16 @@
 # dsh-trilium
 
-[![npm](https://img.shields.io/npm/v/dsh-trilium)](https://www.npmjs.com/package/dsh-trilium)
-[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.1.0--rc.7%20%3C0.2.0-5b8def)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-5b8def)](https://github.com/deepseek-ai/deepseek-harness)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 ![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)
-![CI](https://github.com/MineRPi/dsh-trilium/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/YuanNing-96/dsh-trilium/actions/workflows/ci.yml/badge.svg)
 
 English | [中文](./README.zh.md)
 
 A DeepSeek Harness (DSH) Web GUI plugin that connects your **Trilium** notes to the
 agent through the ETAPI: durable memory, note management, full-text search, a weekly
-report workflow, attachments, calendar notes, backups, and a settings card.
+report workflow, attachments, calendar notes, backups, and a plugin page
+configuration card.
 
 ## Highlights
 
@@ -23,7 +23,7 @@ report workflow, attachments, calendar notes, backups, and a settings card.
   the finished report with `startDate`/`endDate` labels.
 - **Attachments & calendar**: `trilium_attachment`, `trilium_calendar`.
 - **Backup & migration**: `trilium_backup`, `trilium_export`, `trilium_import`.
-- **Settings card**: 设置 → 插件 → 可配置 (server URL, token, memory directory,
+- **Plugin page card**: 插件 → dsh-trilium (server URL, token, memory directory,
   switches, connection test).
 - **Safe by default**: config in `~/.dsh/dsh-trilium.json` (0600); token never
   enters cordis.yml or the model context; deletes require `confirm`.
@@ -31,8 +31,7 @@ report workflow, attachments, calendar notes, backups, and a settings card.
 ## Install
 
 ```sh
-dsh plugin --profile web add dsh-trilium      # npm
-# or: dsh plugin --profile web add github:MineRPi/dsh-trilium
+dsh plugin --profile web add github:YuanNing-96/dsh-trilium
 ```
 
 Restart `dsh web`. The repository ships `lib/`, so git installs normally need no
@@ -50,14 +49,16 @@ build approval.
 
 ```sh
 # the agent tools should be listed in the session (or just ask the agent)
-# connection test:
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3080/api/dsh-trilium/config
+# connection test: 插件 → dsh-trilium → 测试连接
+# the config route requires an authenticated DSH Peer; an anonymous curl is
+# expected to return 401/503, not JSON.
 ```
 
 ## Requirements
 
-- DSH `>=0.1.0-rc.7 <0.2.0`, Node `^22.19.0 || >=24.0.0`
+- DSH `^0.3.0-rc.1` (0.3.x), Node `^22.19.0 || >=24.0.0`
 - Trilium with ETAPI enabled (TriliumNext 0.10x+ or classic Trilium)
+- Older DSH lines (0.1.x/0.2.x) are not supported.
 
 ## Development
 
@@ -68,12 +69,14 @@ npm run build
 npm test
 ```
 
-## Listing status
+See [DEV_DEPENDENCIES.md](./DEV_DEPENDENCIES.md) for the exact development
+versions installed for DSH 0.3.0-rc.1 and the reinstall commands.
 
-- npm: `dsh-trilium@0.1.2` published ✅
-- awesome-dsh-plugin PR: [#1045](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/1045) open (pending merge)
-- Flow: publish to npm → add a YAML entry under `data/plugins/` → run
-  `node scripts/generate-readme.mjs` → open a PR → dshmarket picks it up after merge
+## Distribution
+
+This repository is the maintained fork. Install it from GitHub with the
+command above. The `dsh-trilium` package on npm is the upstream release and
+does not contain these DSH 0.3 changes.
 
 ## License
 

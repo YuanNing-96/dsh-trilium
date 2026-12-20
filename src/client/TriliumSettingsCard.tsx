@@ -1,7 +1,8 @@
 /**
- * The dsh-trilium settings card: one plugin card inside 设置 → 插件 → 可配置
- * (settings.plugin.item), side by side with the built-in Shell / Agent loop /
- * Web search cards and third-party cards like 语音输入.
+ * The dsh-trilium configuration card for the Plugins page
+ * (plugins.bundle.config). The plugin manager supplies the title, icon and
+ * breadcrumb, and dispatches this slot with view: 'page'; the card renders the
+ * form directly.
  *
  * Data path: reads/writes the host JSON store directly through the
  * /api/dsh-trilium/config routes — deliberately NOT the settings-namespace
@@ -10,7 +11,7 @@
  */
 
 import { useEffect, useState, type CSSProperties } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { TriliumApi } from './api.ts'
 import type { TriliumConfigView } from '../protocol.ts'
 
@@ -19,9 +20,9 @@ export interface TriliumSettingsFace {
   api: TriliumApi
 }
 
-/** Props the section renderer binds for the card. */
+/** Props the plugin-page renderer binds for the card. */
 export type TriliumSettingsCardProps =
-  PropsRuntime<'settings.plugin.item'>
+  PropsRuntime<'plugins.bundle.config'>
   & PropsLocale<'dsh-trilium'>
   & InjectFace<TriliumSettingsFace>
 
@@ -49,17 +50,20 @@ const fieldStyle: CSSProperties = { display: 'flex', flexDirection: 'column', ga
 const labelStyle: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--dsw-alias-label-primary)' }
 const inputStyle: CSSProperties = {
   border: '1px solid var(--dsw-alias-border-l2)',
-  background: 'var(--dsw-alias-bg-layer-3)',
+  background: 'var(--dsw-alias-bg-layer-2)',
   height: 34,
   borderRadius: 8,
   padding: '0 12px',
   fontSize: 13,
   color: 'var(--dsw-alias-label-primary)',
 }
-const hintStyle: CSSProperties = { color: 'var(--dsw-alias-label-tertiary)', margin: 0, fontSize: 12, lineHeight: 1.5 }
+const hintStyle: CSSProperties = { color: 'var(--dsw-alias-label-secondary)', margin: 0, fontSize: 12, lineHeight: 1.5 }
+const descriptionStyle: CSSProperties = { color: 'var(--dsw-alias-label-secondary)', margin: '0 0 4px', fontSize: 13, lineHeight: 1.5 }
+const successStyle: CSSProperties = { color: 'var(--dsw-alias-state-success-primary)', fontSize: 12, margin: '8px 0 0' }
+const errorStyle: CSSProperties = { color: 'var(--dsw-alias-state-error-primary)', fontSize: 12, margin: '8px 0 0' }
 const buttonStyle: CSSProperties = {
   border: '1px solid var(--dsw-alias-border-l2)',
-  background: 'var(--dsw-alias-bg-layer-3)',
+  background: 'var(--dsw-alias-bg-layer-2)',
   color: 'var(--dsw-alias-label-primary)',
   borderRadius: 8,
   padding: '6px 16px',
@@ -105,16 +109,14 @@ function Toggle(props: { id: string; label: string; hint: string; checked: boole
 }
 
 /**
- * Render the collapsible plugin settings card.
+ * Render the configuration form.
  * @param props - locale copy and the API client.
- * @returns the card.
+ * @returns the form.
  */
 export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
   const { t, api } = props
-  const [open, setOpen] = useState(false)
   const [form, setForm] = useState<Form>(EMPTY)
-  const [loading, setLoading] = useState(false)
-  const [loaded, setLoaded] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | undefined>()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -123,11 +125,12 @@ export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
   const [testResult, setTestResult] = useState<'idle' | 'ok' | 'fail'>('idle')
   const [testMessage, setTestMessage] = useState<string | undefined>()
 
-  // Load the stored config once, on first expand.
+  // Load the stored config once when the card mounts.
   useEffect(() => {
-    if (!open || loaded) return
+    let cancelled = false
     setLoading(true)
     api.getConfig().then(config => {
+      if (cancelled) return
       setForm({
         baseUrl: config.baseUrl,
         token: '',
@@ -137,13 +140,14 @@ export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
         deleteConfirm: config.deleteConfirm,
         tokenSet: config.tokenSet,
       })
-      setLoaded(true)
       setLoading(false)
     }).catch((error: unknown) => {
+      if (cancelled) return
       setLoadError(error instanceof Error ? error.message : String(error))
       setLoading(false)
     })
-  }, [open, loaded, api])
+    return () => { cancelled = true }
+  }, [api])
 
   const save = async (): Promise<void> => {
     setSaving(true)
@@ -189,73 +193,36 @@ export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
   }
 
   return (
-    <li style={{
-      border: '1px solid var(--dsw-alias-border-l2)',
-      background: 'var(--dsw-alias-bg-layer-3)',
-      borderRadius: 12,
-      listStyle: 'none',
-      overflow: 'hidden',
-    }}>
-      <button
-        type="button"
-        style={{
-          width: '100%',
-          font: 'inherit',
-          color: 'inherit',
-          textAlign: 'left',
-          cursor: 'pointer',
-          background: 'transparent',
-          border: 0,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          padding: '14px 16px',
-        }}
-        aria-expanded={open}
-        onClick={() => { setOpen(!open) }}
-      >
-        <span style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 4, minWidth: 0 }}>
-          <span style={{ color: 'var(--dsw-alias-label-primary)', fontSize: 15, fontWeight: 600 }}>{t('settings.title')}</span>
-          <span style={{ color: 'var(--dsw-alias-label-tertiary)', fontSize: 13 }}>{t('settings.description')}</span>
-        </span>
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.16s', flexShrink: 0 }}>
-          <path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {open
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <p style={descriptionStyle}>{t('settings.description')}</p>
+      {loading ? <p style={hintStyle}>{t('panel.loading')}</p> : null}
+      {loadError !== undefined ? <p style={errorStyle}>{t('panel.error')}{loadError}</p> : null}
+      {!loading && loadError === undefined
         ? (
-          <div style={{ borderTop: '1px solid var(--dsw-alias-border-l2)', margin: '0 16px', paddingBottom: 12 }}>
-            {loading ? <p style={hintStyle}>{t('panel.loading')}</p> : null}
-            {loadError !== undefined ? <p style={{ color: 'var(--dsw-alias-label-error)', fontSize: 12 }}>{t('panel.error')}{loadError}</p> : null}
-            {!loading && loadError === undefined
-              ? (
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <TextField id="tri-base-url" label={t('settings.baseUrl')} hint={t('settings.baseUrlHint')} value={form.baseUrl} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, baseUrl: v })); setSaved(false) }} />
-                  <TextField id="tri-token" label={t('settings.token')} hint={t('settings.tokenHint')} value={form.token} disabled={saving} password placeholder={form.tokenSet ? '已配置（留空保持不变）' : '粘贴 ETAPI token'} onEdit={(v) => { setForm(p => ({ ...p, token: v })); setSaved(false) }} />
-                  <TextField id="tri-memory" label={t('settings.memoryNoteId')} hint={t('settings.memoryNoteIdHint')} value={form.memoryNoteId} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, memoryNoteId: v })); setSaved(false) }} />
-                  <TextField id="tri-timeout" label={t('settings.timeoutMs')} hint={t('settings.timeoutMsHint')} value={form.timeoutMs} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, timeoutMs: v })); setSaved(false) }} />
-                  <Toggle id="tri-auto-inject" label={t('settings.autoInject')} hint={t('settings.autoInjectHint')} checked={form.autoInject} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, autoInject: v })); setSaved(false) }} />
-                  <Toggle id="tri-delete-confirm" label={t('settings.deleteConfirm')} hint={t('settings.deleteConfirmHint')} checked={form.deleteConfirm} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, deleteConfirm: v })); setSaved(false) }} />
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <TextField id="tri-base-url" label={t('settings.baseUrl')} hint={t('settings.baseUrlHint')} value={form.baseUrl} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, baseUrl: v })); setSaved(false) }} />
+            <TextField id="tri-token" label={t('settings.token')} hint={t('settings.tokenHint')} value={form.token} disabled={saving} password placeholder={form.tokenSet ? '已配置（留空保持不变）' : '粘贴 ETAPI token'} onEdit={(v) => { setForm(p => ({ ...p, token: v })); setSaved(false) }} />
+            <TextField id="tri-memory" label={t('settings.memoryNoteId')} hint={t('settings.memoryNoteIdHint')} value={form.memoryNoteId} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, memoryNoteId: v })); setSaved(false) }} />
+            <TextField id="tri-timeout" label={t('settings.timeoutMs')} hint={t('settings.timeoutMsHint')} value={form.timeoutMs} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, timeoutMs: v })); setSaved(false) }} />
+            <Toggle id="tri-auto-inject" label={t('settings.autoInject')} hint={t('settings.autoInjectHint')} checked={form.autoInject} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, autoInject: v })); setSaved(false) }} />
+            <Toggle id="tri-delete-confirm" label={t('settings.deleteConfirm')} hint={t('settings.deleteConfirmHint')} checked={form.deleteConfirm} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, deleteConfirm: v })); setSaved(false) }} />
 
-                  {saved ? <p style={{ color: 'var(--dsw-alias-state-success-primary, #3cb371)', fontSize: 12, margin: '8px 0 0' }}>{t('settings.saved')}</p> : null}
-                  {saveError !== undefined ? <p style={{ color: 'var(--dsw-alias-label-error)', fontSize: 12, margin: '8px 0 0' }}>{t('settings.saveFailed')}{saveError}</p> : null}
-                  {testResult === 'ok' ? <p style={{ color: 'var(--dsw-alias-state-success-primary, #3cb371)', fontSize: 12, margin: '8px 0 0' }}>{t('settings.testOk')} {testMessage}</p> : null}
-                  {testResult === 'fail' ? <p style={{ color: 'var(--dsw-alias-label-error)', fontSize: 12, margin: '8px 0 0' }}>{t('settings.testFail')}{testMessage}</p> : null}
+            {saved ? <p style={successStyle}>{t('settings.saved')}</p> : null}
+            {saveError !== undefined ? <p style={errorStyle}>{t('settings.saveFailed')}{saveError}</p> : null}
+            {testResult === 'ok' ? <p style={successStyle}>{t('settings.testOk')} {testMessage}</p> : null}
+            {testResult === 'fail' ? <p style={errorStyle}>{t('settings.testFail')}{testMessage}</p> : null}
 
-                  <div style={{ display: 'flex', gap: 10, padding: '14px 0 4px' }}>
-                    <button type="button" style={buttonStyle} disabled={busy || saving || form.baseUrl.trim() === ''} onClick={() => { void runTest() }}>
-                      {busy ? t('settings.testing') : t('settings.test')}
-                    </button>
-                    <button type="button" style={{ ...buttonStyle, borderColor: 'transparent' }} disabled={saving} onClick={() => { void save() }}>
-                      {saving ? t('settings.saving') : t('settings.save')}
-                    </button>
-                  </div>
-                </div>
-              )
-              : null}
+            <div style={{ display: 'flex', gap: 10, padding: '14px 0 4px' }}>
+              <button type="button" style={buttonStyle} disabled={busy || saving || form.baseUrl.trim() === ''} onClick={() => { void runTest() }}>
+                {busy ? t('settings.testing') : t('settings.test')}
+              </button>
+              <button type="button" style={{ ...buttonStyle, borderColor: 'transparent' }} disabled={saving} onClick={() => { void save() }}>
+                {saving ? t('settings.saving') : t('settings.save')}
+              </button>
+            </div>
           </div>
         )
         : null}
-    </li>
+    </div>
   )
 }

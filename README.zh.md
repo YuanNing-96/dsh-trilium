@@ -1,14 +1,13 @@
 # dsh-trilium
 
-[![npm](https://img.shields.io/npm/v/dsh-trilium)](https://www.npmjs.com/package/dsh-trilium)
-[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.1.0--rc.7%20%3C0.2.0-5b8def)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-5b8def)](https://github.com/deepseek-ai/deepseek-harness)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 ![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)
-![CI](https://github.com/MineRPi/dsh-trilium/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/YuanNing-96/dsh-trilium/actions/workflows/ci.yml/badge.svg)
 
 DSH Web GUI 的 **Trilium 记忆知识库插件**：通过 ETAPI 把 Trilium 笔记库接入 agent，
 提供记忆读写、笔记管理、全文搜索、周报工作流、附件、日历笔记、备份导入等能力，
-并在设置页提供独立配置卡片。
+并在插件页提供配置卡片。
 
 ## 特性
 
@@ -22,7 +21,7 @@ DSH Web GUI 的 **Trilium 记忆知识库插件**：通过 ETAPI 把 Trilium 笔
 - **附件**：`trilium_attachment` 上传/下载/列出笔记附件（图片、文件）
 - **日历笔记**：`trilium_calendar` 获取（自动创建）day/week/month/year/inbox 日记笔记
 - **备份与迁移**：`trilium_backup` 数据库备份、`trilium_export`/`trilium_import` 子树导出导入
-- **独立设置卡片**：设置 → 插件 → 可配置（服务器地址、token、记忆目录、行为开关、测试连接）
+- **插件页配置卡片**：插件 → dsh-trilium（服务器地址、token、记忆目录、行为开关、测试连接）
 - **安全**：配置落盘 `~/.dsh/dsh-trilium.json`（权限 0600），token 不进入 cordis.yml、
   不回显给模型；删除笔记需 confirm 确认（软删进回收站可恢复）
 
@@ -30,28 +29,21 @@ DSH Web GUI 的 **Trilium 记忆知识库插件**：通过 ETAPI 把 Trilium 笔
 
 ```sh
 # agent 工具应出现在会话中（或直接问 agent）
-# 连接测试：
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3080/api/dsh-trilium/config
+# 连接测试：插件 → dsh-trilium → 测试连接
+# 配置路由需要已认证的 DSH Peer；匿名 curl 返回 401/503 属正常。
 ```
 
 ## 兼容性
 
-- DSH：`>=0.1.0-rc.7 <0.2.0`（Profile Bundle + 嵌套 `dsh.client` 契约）
+- DSH：`^0.3.0-rc.1`（0.3.x；Profile Bundle + 嵌套 `dsh.client` 契约）
 - Node.js：`^22.19.0 || >=24.0.0`
 - Trilium：ETAPI 服务（TriliumNext 0.10x+，普通 Trilium 亦可）
+- 不再支持 DSH 0.1.x/0.2.x。
 
 ## 安装
 
-### 从 npm（推荐）
-
 ```sh
-dsh plugin --profile web add dsh-trilium
-```
-
-### 从 GitHub
-
-```sh
-dsh plugin --profile web add github:MineRPi/dsh-trilium
+dsh plugin --profile web add github:YuanNing-96/dsh-trilium
 ```
 
 > 仓库提交了构建产物 `lib/`，git 安装通常无需构建授权；pnpm ≥10 若仍要求
@@ -62,7 +54,7 @@ dsh plugin --profile web add github:MineRPi/dsh-trilium
 
 ## 使用
 
-1. **配置**：打开 设置 → 插件 → 可配置 → Trilium 记忆库，填入服务器地址
+1. **配置**：打开 插件 → dsh-trilium，填入服务器地址
    （如 `https://your-host/etapi`）与 ETAPI token（Trilium 的 Options → ETAPI 生成），
    点「测试连接」验证，再「保存」。
 2. **记忆**：告诉 agent「记住 XXX」或直接使用 `trilium_remember`；回忆时 agent 会先查
@@ -72,7 +64,7 @@ dsh plugin --profile web add github:MineRPi/dsh-trilium
 
 ## 配置
 
-**设置卡片（存 `~/.dsh/dsh-trilium.json`，0600）**
+**插件页配置卡片（存 `~/.dsh/dsh-trilium.json`，0600）**
 
 | 项 | 默认 | 说明 |
 |---|---|---|
@@ -107,24 +99,24 @@ npm run build       # tsc + tsdown（host lib/ + client bundle）
 npm test            # node --test tests/
 ```
 
+容器环境里实际安装的开发依赖版本与重装命令见
+[DEV_DEPENDENCIES.md](./DEV_DEPENDENCIES.md)。
+
 - host 半：`src/index.ts`（ETAPI 客户端、工具、路由、记忆注入）
-- 客户端：`src/client/`（独立设置卡片）
+- 客户端：`src/client/`（插件页配置卡片）
 - 配置存储：`src/store.ts`（`~/.dsh/dsh-trilium.json`，原子写 + 0600）
 - ETAPI 坑位处理：`src/etapi.ts`（PATCH 不含 content、PUT text/plain、子节点逐级 GET、
-  附件 base64 上传、ZIP multipart 导入）
+  附件 POST + PUT 二进制上传、ZIP multipart 导入）
 
 ## 隐私与卸载
 
 - token 只存本机 `~/.dsh/dsh-trilium.json`（0600）；工具输出原样返回，可能含笔记内容
 - 卸载：`dsh plugin --profile web remove dsh-trilium`
 
-## 上架状态
+## 分发方式
 
-- npm：`dsh-trilium@0.1.2` 已发布 ✅
-- awesome-dsh-plugin PR：[#1045](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/1045) 已提交，等待合并（收录中）
-- 收录流程：发布 npm → 在 `data/plugins/` 加 YAML 条目 → 运行
-  `node scripts/generate-readme.mjs` 生成双 README → 提 PR → 合并后
-  dshmarket 自动收录
+本仓库是后续维护的 fork，请使用上面的 GitHub 命令安装。npm 上的
+`dsh-trilium` 属于上游发布版本，不包含这里的 DSH 0.3 兼容改动。
 
 ## License
 

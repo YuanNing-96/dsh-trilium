@@ -3,12 +3,11 @@
  * route family (config store + browser helpers), the agent tools
  * (trilium_*), the system-prompt announcement (plugin capabilities + memory
  * rules) and the live memory-index section (auto-injected per session when
- * enabled). The browser half (./client) renders the standalone settings
- * page (设置 → Trilium 记忆库).
+ * enabled). The browser half (./client) renders the bundle configuration
+ * card on the Plugins page.
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { installSettingsSection, settingsNamespace } from '@deepseek-ai/dsh-settings'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-system-prompt'
@@ -50,14 +49,11 @@ export const name = 'trilium'
 /** Services required before the Trilium surfaces can mount. */
 export const inject = ['webServer', 'tools', 'systemPrompt']
 
-/** Settings namespace the browser settings card is keyed by (rc7 keyed slot). */
-export const TRILIUM_SETTINGS_NAMESPACE = settingsNamespace('dsh-trilium')
-
 /**
  * Plugin config (cordis.yml). The ETAPI connection (baseUrl/token/memoryNoteId
  * /timeoutMs) and behavior switches (autoInject/deleteConfirm) live in
- * ~/.dsh/dsh-trilium.json (0600) and are edited on the settings page; only
- * these two cordis-level switches are configurable here.
+ * ~/.dsh/dsh-trilium.json (0600) and are edited on the plugin page; only these
+ * two cordis-level switches are configurable here.
  */
 export interface Config {
   enabled?: boolean
@@ -82,9 +78,8 @@ const MEMORY_SECTION_ORDER = 152
 const TRILIUM_GUIDANCE_INDEX_PREFIX = '【Trilium 记忆索引（自动注入，autoInject 可关）】'
 
 export function apply(ctx: Context, config?: Config): void {
-  let current: () => Config = () => config ?? {}
   const resolve = (): Config => {
-    const value = current()
+    const value = config ?? {}
     return {
       announceToAgent: value.announceToAgent ?? DEFAULT_ANNOUNCE,
       enabled: value.enabled ?? true,
@@ -172,17 +167,9 @@ export function apply(ctx: Context, config?: Config): void {
     )
   }
 
-  // Register the settings namespace so the rc7 plugin-config tab dispatches
-  // our settings card (settings.plugin.item is keyed by namespace). The actual
-  // connection values live in ~/.dsh/dsh-trilium.json; the card reads/writes
-  // them through the /api/dsh-trilium routes.
-  installSettingsSection(ctx, TRILIUM_SETTINGS_NAMESPACE, Config, config ?? {}, {
-    setSource: (source) => {
-      current = source
-      sync()
-    },
-    onChange: sync,
-  })
-
+  // The browser half registers its card into the plugins.bundle.config slot
+  // (keyed by the package name) and reads/writes the connection values
+  // directly through the /api/dsh-trilium routes. These values live in
+  // ~/.dsh/dsh-trilium.json; the card does not require a settings namespace.
   sync()
 }

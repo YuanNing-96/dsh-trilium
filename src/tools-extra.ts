@@ -79,7 +79,8 @@ export function triliumAttachmentTool(etapi: TriliumEtapi) {
   return defineTool({
     name: 'trilium_attachment',
     description: 'Manage note attachments (images, files). Actions: list, upload (from a local file), download (to /tmp on the dsh host), delete. ' +
-      'Upload reads a local file and base64-encodes it; download returns a text preview for text types or a saved path for binary. ' +
+      'Upload requires ETAPI ≥ 0.61.0 (POST creates the attachment, PUT writes the raw binary content); older versions return 不支持. ' +
+      'Download returns a text preview for text types or a saved path for binary. ' +
       'Triggers: attach a file/image to a note, download an attachment, list note attachments.',
     parameters: {
       action: { type: 'string', required: true, enum: ['list', 'upload', 'download', 'delete'], description: 'list / upload / download / delete.' },
@@ -126,6 +127,18 @@ export function triliumAttachmentTool(etapi: TriliumEtapi) {
         const title = args.title ?? args.localPath.split('/').pop() ?? 'attachment'
         const mime = args.mime ?? guessMime(args.localPath)
         const role = args.role ?? (mime.startsWith('image/') ? 'image' : 'file')
+
+        // ETAPI attachment endpoints exist since v0.61.0-beta; every version stores the
+        // POST content string verbatim (never base64-decoded), so binary content is
+        // finalized via PUT /attachments/:id/content.
+        const info = await etapi.appInfo()
+        const m = info.appVersion.match(/^(\d+)\.(\d+)\.(\d+)/)
+        // Element-wise version compare (array < in JS is string compare, not tuple compare).
+        const v = m !== null ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined
+        if (v !== undefined && (v[0] < 0 || (v[0] === 0 && (v[1] < 61 || (v[1] === 61 && v[2] < 0))))) {
+          return { ok: false, message: '不支持：ETAPI 版本 ' + info.appVersion + ' 早于 0.61.0，没有附件上传端点' }
+        }
+
         const attachment: TriliumAttachment = await etapi.createAttachment({
           ownerId: args.noteId,
           role,
@@ -133,6 +146,7 @@ export function triliumAttachmentTool(etapi: TriliumEtapi) {
           title,
           content: bytes.toString('base64'),
         })
+        await etapi.putAttachmentContent(attachment.attachmentId, bytes)
         return { ok: true, message: '已上传附件 ' + attachment.attachmentId }
       }
       if (args.action === 'download') {
@@ -302,4 +316,3 @@ export function triliumRevisionsTool(etapi: TriliumEtapi) {
     },
   })
 }
-

@@ -29,12 +29,15 @@ export function triliumRememberTool(etapi: TriliumEtapi, getConfig: () => Triliu
     name: 'trilium_remember',
     description: 'Write a durable memory note into the memory directory (Agent笔记) with a date-stamped title. ' +
       'Use for cross-session knowledge: user preferences, project conclusions, solved problems, capability boundaries, decisions. ' +
-      'Follows the 写入规则: AI content defaults to Agent笔记 unless the user explicitly says otherwise.',
+      'Follows the 写入规则: AI content defaults to Agent笔记 unless the user explicitly says otherwise. ' +
+      'When the user asks for a markdown-type note, create it with type="code" and mime="text/x-markdown".',
     parameters: {
       title: { type: 'string', required: true, description: 'Memory title (a date stamp is prepended automatically).' },
-      content: { type: 'string', required: true, description: 'Memory content (HTML or plain text).' },
+      content: { type: 'string', required: true, description: 'Memory content (HTML or plain text; plain markdown text for markdown notes).' },
       parentNoteId: { type: 'string', description: 'Override the memory directory (default: configured memoryNoteId).' },
       tags: { type: 'array', items: { type: 'string' }, description: 'Labels to attach (created as #label attributes).' },
+      type: { type: 'string', enum: ['text', 'code'], description: 'Note type (default text). Use "code" with mime "text/x-markdown" to create a markdown-type note.' },
+      mime: { type: 'string', description: 'MIME type for code notes, e.g. "text/x-markdown" for markdown notes.' },
     },
     output: {
       schema: {
@@ -57,7 +60,8 @@ export function triliumRememberTool(etapi: TriliumEtapi, getConfig: () => Triliu
       const created = await etapi.createNote({
         parentNoteId,
         title,
-        type: 'text',
+        type: args.type ?? 'text',
+        mime: args.mime,
         content: args.content,
       })
       if (args.tags !== undefined && args.tags.length > 0) {
