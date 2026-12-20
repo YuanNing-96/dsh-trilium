@@ -156,7 +156,10 @@ export function makeRoutes(deps: TriliumRoutesDeps): WebRoute[] {
         } finally {
           clearTimeout(timer)
         }
-        writeJson(res, probe.ok ? 200 : 502, { result: probe })
+        // The test request itself succeeded: the endpoint reached the probe
+        // and is returning its result. A failed probe is reported through
+        // result.ok/error, not as an HTTP failure of this API route.
+        writeJson(res, 200, { result: probe })
       },
     },
     // ---------------------------------------------------------- search
