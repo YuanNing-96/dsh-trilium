@@ -12,7 +12,9 @@ DSH Web GUI 的 **Trilium 记忆知识库插件**：通过 ETAPI 把 Trilium 笔
 ## 特性
 
 - **记忆库**：`trilium_remember` 写入（自动归入记忆目录、标题带日期）、`trilium_recall`
-  检索（限定记忆子树）、会话开始自动注入记忆索引（可开关）
+  检索（限定记忆子树）、会话开始自动注入记忆索引（可开关）。记忆功能有总开关：
+  关闭后隐藏 remember/recall 工具、停止注入记忆索引并移除系统提示中的记忆规则，
+  Trilium 只作为笔记库使用
 - **笔记管理**：`trilium_*` 工具集——创建/读取/更新/删除/恢复、树浏览、克隆（多目录复用）、
   属性（label/relation）、修订历史
 - **搜索**：Trilium 全文语法（`"精确短语"`、`#标签`、子树限定、排序）
@@ -68,6 +70,7 @@ dsh plugin --profile web add github:YuanNing-96/dsh-trilium
 
 | 项 | 默认 | 说明 |
 |---|---|---|
+| memoryEnabled | true | 记忆功能总开关；关闭后隐藏 remember/recall 工具、不注入记忆索引、不写记忆规则（memoryNoteId/autoInject 失效） |
 | baseUrl | （空） | ETAPI 基础地址，如 https://your-host/etapi |
 | token | （空） | ETAPI token（GUI 填写，0600 落盘，不回显） |
 | memoryNoteId | （空=root） | 默认记忆目录（`trilium_remember` 写入位置） |

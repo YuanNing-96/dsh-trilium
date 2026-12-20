@@ -98,6 +98,8 @@ export interface TriliumConfig {
   baseUrl: string
   /** ETAPI token (never returned to the browser; PUT with empty keeps stored). */
   token: string
+  /** Master switch for the agent-memory feature (tools, index, guidance). */
+  memoryEnabled: boolean
   /** Default memory directory note id (Agent笔记). */
   memoryNoteId: string
   /** Request timeout in ms. */
@@ -115,6 +117,7 @@ export interface TriliumConfig {
 /** Browser-safe config projection (no token value). */
 export interface TriliumConfigView {
   baseUrl: string
+  memoryEnabled: boolean
   memoryNoteId: string
   timeoutMs: number
   autoInject: boolean
@@ -127,6 +130,7 @@ export interface TriliumConfigView {
 export interface TriliumConfigPatch {
   baseUrl?: string
   token?: string
+  memoryEnabled?: boolean
   memoryNoteId?: string
   timeoutMs?: number
   autoInject?: boolean
@@ -170,6 +174,7 @@ export const TRILIUM_API = {
 /** Default config values (single source for host defaults). */
 export const DEFAULT_CONFIG: Omit<TriliumConfig, 'token' | 'tokenSet'> = {
   baseUrl: '',
+  memoryEnabled: true,
   memoryNoteId: '',
   timeoutMs: 15000,
   autoInject: true,

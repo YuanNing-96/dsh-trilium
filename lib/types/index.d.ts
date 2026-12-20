@@ -3,8 +3,9 @@
  * route family (config store + browser helpers), the agent tools
  * (trilium_*), the system-prompt announcement (plugin capabilities + memory
  * rules) and the live memory-index section (auto-injected per session when
- * enabled). The browser half (./client) renders the bundle configuration
- * card on the Plugins page.
+ * enabled). The memory master switch removes the memory tools, index and
+ * guidance while leaving the notes tools available. The browser half
+ * (./client) renders the bundle configuration card on the Plugins page.
  */
 import type { Context } from '@deepseek-ai/cordis';
 import z from '@deepseek-ai/schemastery';
@@ -14,9 +15,9 @@ export declare const name = "trilium";
 export declare const inject: string[];
 /**
  * Plugin config (cordis.yml). The ETAPI connection (baseUrl/token/memoryNoteId
- * /timeoutMs) and behavior switches (autoInject/deleteConfirm) live in
- * ~/.dsh/dsh-trilium.json (0600) and are edited on the plugin page; only these
- * two cordis-level switches are configurable here.
+ * /timeoutMs) and behavior switches (memoryEnabled/autoInject/deleteConfirm)
+ * live in ~/.dsh/dsh-trilium.json (0600) and are edited on the plugin page;
+ * only these two cordis-level switches are configurable here.
  */
 export interface Config {
     enabled?: boolean;

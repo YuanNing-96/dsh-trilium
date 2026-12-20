@@ -3,8 +3,9 @@
  * route family (config store + browser helpers), the agent tools
  * (trilium_*), the system-prompt announcement (plugin capabilities + memory
  * rules) and the live memory-index section (auto-injected per session when
- * enabled). The browser half (./client) renders the bundle configuration
- * card on the Plugins page.
+ * enabled). The memory master switch removes the memory tools, index and
+ * guidance while leaving the notes tools available. The browser half
+ * (./client) renders the bundle configuration card on the Plugins page.
  */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -13,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
 import { TriliumEtapi } from './etapi.ts'
-import { buildMemoryIndex, readCachedIndex, TRILIUM_GUIDANCE } from './memory.ts'
+import { buildMemoryIndex, readCachedIndex, triliumGuidance } from './memory.ts'
 import { readConfig } from './store.ts'
 import { makeRoutes } from './routes.ts'
 import {
@@ -51,9 +52,9 @@ export const inject = ['webServer', 'tools', 'systemPrompt']
 
 /**
  * Plugin config (cordis.yml). The ETAPI connection (baseUrl/token/memoryNoteId
- * /timeoutMs) and behavior switches (autoInject/deleteConfirm) live in
- * ~/.dsh/dsh-trilium.json (0600) and are edited on the plugin page; only these
- * two cordis-level switches are configurable here.
+ * /timeoutMs) and behavior switches (memoryEnabled/autoInject/deleteConfirm)
+ * live in ~/.dsh/dsh-trilium.json (0600) and are edited on the plugin page;
+ * only these two cordis-level switches are configurable here.
  */
 export interface Config {
   enabled?: boolean
@@ -87,19 +88,8 @@ export function apply(ctx: Context, config?: Config): void {
   }
 
   const etapi = new TriliumEtapi(() => readConfig())
-  const routes = makeRoutes({ etapi })
 
-  // Warm the memory-index cache in the background so the first session
-  // assembly already has an index (the section provider reads cache sync).
-  let indexReady = false
-  const warmIndex = (): void => {
-    if (indexReady) return
-    indexReady = true
-    void buildMemoryIndex(etapi, readConfig()).catch(() => undefined)
-  }
-  warmIndex()
-
-  const toolFactories = [
+  const baseToolFactories = [
     () => triliumAppInfoTool(etapi),
     () => triliumSearchTool(etapi),
     () => triliumGetNoteTool(etapi),
@@ -111,8 +101,6 @@ export function apply(ctx: Context, config?: Config): void {
     () => triliumAttributeTool(etapi),
     () => triliumExportTool(etapi),
     () => triliumHistoryTool(etapi),
-    () => triliumRememberTool(etapi, () => readConfig()),
-    () => triliumRecallTool(etapi, () => readConfig()),
     () => triliumWeeklyReportTool(etapi, () => readConfig()),
     () => triliumCloneTool(etapi),
     () => triliumAttachmentTool(etapi),
@@ -122,23 +110,68 @@ export function apply(ctx: Context, config?: Config): void {
     () => triliumRevisionsTool(etapi),
   ]
 
+  const memoryToolFactories = [
+    () => triliumRememberTool(etapi, () => readConfig()),
+    () => triliumRecallTool(etapi, () => readConfig()),
+  ]
+
   let disposeSection: (() => void) | undefined
   let disposeMemorySection: (() => void) | undefined
   let disposeRoutes: (() => void) | undefined
-  let disposeTools: (() => void) | undefined
+  let disposeBaseTools: (() => void) | undefined
+  let disposeMemoryTools: (() => void) | undefined
+
+  /** Remove the memory tools (when the user turns the master switch off). */
+  const stopMemoryTools = (): void => {
+    if (disposeMemoryTools !== undefined) { disposeMemoryTools(); disposeMemoryTools = undefined }
+  }
+
+  /**
+   * Reconcile the memory tools with the current store. Called at plugin load
+   * and after the browser saves the memory master switch.
+   */
+  const syncMemoryTools = (): void => {
+    stopMemoryTools()
+    if (!readConfig().memoryEnabled) return
+    disposeMemoryTools = ctx.effect(
+      () => {
+        const disposers = memoryToolFactories.map(factory => ctx.tools.register(factory()))
+        return () => { for (const dispose of disposers) dispose() }
+      },
+      'dsh-trilium: memory tools',
+    )
+  }
+
+  const routes = makeRoutes({
+    etapi,
+    onMemoryEnabledChange: () => syncMemoryTools(),
+  })
+
+  // Warm the memory-index cache in the background so the first session
+  // assembly already has an index (the section provider reads cache sync).
+  let indexReady = false
+  const warmIndex = (): void => {
+    if (indexReady) return
+    const cfg = readConfig()
+    if (!cfg.memoryEnabled || !cfg.autoInject) return
+    indexReady = true
+    void buildMemoryIndex(etapi, cfg).catch(() => undefined)
+  }
+  warmIndex()
 
   const sync = (): void => {
     if (disposeSection !== undefined) { disposeSection(); disposeSection = undefined }
     if (disposeMemorySection !== undefined) { disposeMemorySection(); disposeMemorySection = undefined }
     if (disposeRoutes !== undefined) { disposeRoutes(); disposeRoutes = undefined }
-    if (disposeTools !== undefined) { disposeTools(); disposeTools = undefined }
+    if (disposeBaseTools !== undefined) { disposeBaseTools(); disposeBaseTools = undefined }
+    stopMemoryTools()
     const value = resolve()
     if (!value.enabled) return
     if (value.announceToAgent) {
       disposeSection = ctx.systemPrompt.section({
         name: 'plugin:dsh-trilium',
         order: SECTION_ORDER,
-        text: TRILIUM_GUIDANCE,
+        text: () => triliumGuidance(readConfig().memoryEnabled),
       })
     }
     disposeMemorySection = ctx.systemPrompt.section({
@@ -146,7 +179,7 @@ export function apply(ctx: Context, config?: Config): void {
       order: MEMORY_SECTION_ORDER,
       text: () => {
         const cfg = readConfig()
-        if (!cfg.autoInject) return ''
+        if (!cfg.memoryEnabled || !cfg.autoInject) return ''
         void buildMemoryIndex(etapi, cfg).catch(() => undefined)
         return '\n' + TRILIUM_GUIDANCE_INDEX_PREFIX + '\n' + readCachedIndex()
       },
@@ -158,13 +191,14 @@ export function apply(ctx: Context, config?: Config): void {
       },
       'dsh-trilium: routes',
     )
-    disposeTools = ctx.effect(
+    disposeBaseTools = ctx.effect(
       () => {
-        const disposers = toolFactories.map(factory => ctx.tools.register(factory()))
+        const disposers = baseToolFactories.map(factory => ctx.tools.register(factory()))
         return () => { for (const dispose of disposers) dispose() }
       },
       'dsh-trilium: tools',
     )
+    syncMemoryTools()
   }
 
   // The browser half registers its card into the plugins.bundle.config slot

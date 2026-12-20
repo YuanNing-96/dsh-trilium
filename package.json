@@ -1,6 +1,6 @@
 {
   "name": "dsh-trilium",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DSH 记忆知识库插件：通过 ETAPI 把 Trilium 笔记库接入 agent（记忆读写/笔记管理/搜索/周报/附件/日历/备份），GUI 提供插件页配置卡片。 · DSH memory-knowledge plugin: connect Trilium to the agent via ETAPI.",
   "type": "module",
   "main": "lib/index.js",

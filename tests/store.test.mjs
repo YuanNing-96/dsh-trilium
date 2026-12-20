@@ -24,6 +24,7 @@ test('readConfig returns defaults when no store file exists', () => {
     const config = readConfig()
     assert.equal(config.baseUrl, DEFAULT_CONFIG.baseUrl)
     assert.equal(config.memoryNoteId, '')
+    assert.equal(config.memoryEnabled, true)
     assert.equal(config.tokenSet, false)
     assert.equal(config.timeoutMs, 15000)
   })
@@ -38,6 +39,7 @@ test('writeConfig persists atomically and readConfig round-trips', () => {
     assert.equal(reread.token, 'secret-token')
     assert.equal(reread.tokenSet, true)
     assert.equal(reread.autoInject, true)
+    assert.equal(reread.memoryEnabled, true)
   })
 })
 
@@ -56,7 +58,8 @@ test('patchConfig: empty token keeps the stored token; provided token replaces',
 test('patchConfig: booleans and timeout are honored, invalid timeout ignored', () => {
   withSandbox(() => {
     const config = readConfig()
-    const patched = patchConfig(config, { autoInject: false, deleteConfirm: false, timeoutMs: 99999 })
+    const patched = patchConfig(config, { memoryEnabled: false, autoInject: false, deleteConfirm: false, timeoutMs: 99999 })
+    assert.equal(patched.memoryEnabled, false)
     assert.equal(patched.autoInject, false)
     assert.equal(patched.deleteConfirm, false)
     assert.equal(patched.timeoutMs, 99999)
@@ -70,8 +73,9 @@ test('validatePatch rejects bad shapes', () => {
   assert.ok(validatePatch({ baseUrl: 42 }) !== undefined)
   assert.ok(validatePatch({ baseUrl: '' }) !== undefined)
   assert.ok(validatePatch({ autoInject: 'yes' }) !== undefined)
+  assert.ok(validatePatch({ memoryEnabled: 'yes' }) !== undefined)
   assert.ok(validatePatch({ timeoutMs: 0 }) !== undefined)
-  assert.equal(validatePatch({ baseUrl: 'https://x/etapi', token: 't', autoInject: true }), undefined)
+  assert.equal(validatePatch({ baseUrl: 'https://x/etapi', token: 't', memoryEnabled: false, autoInject: true }), undefined)
 })
 
 test('toView never leaks the token', () => {

@@ -38,6 +38,7 @@ function normalize(partial: Partial<TriliumConfig> | undefined): TriliumConfig {
   return {
     baseUrl: pick('baseUrl', DEFAULT_CONFIG.baseUrl),
     token: pick('token', ''),
+    memoryEnabled: pick('memoryEnabled', DEFAULT_CONFIG.memoryEnabled),
     memoryNoteId: pick('memoryNoteId', DEFAULT_CONFIG.memoryNoteId),
     timeoutMs: pick('timeoutMs', DEFAULT_CONFIG.timeoutMs),
     autoInject: pick('autoInject', DEFAULT_CONFIG.autoInject),
@@ -83,6 +84,7 @@ export function patchConfig(current: TriliumConfig, patch: TriliumConfigPatch): 
   const next: TriliumConfig = { ...current }
   if (patch.baseUrl !== undefined) next.baseUrl = patch.baseUrl.trim()
   if (patch.token !== undefined && patch.token !== '') next.token = patch.token.trim()
+  if (patch.memoryEnabled !== undefined) next.memoryEnabled = patch.memoryEnabled
   if (patch.memoryNoteId !== undefined) next.memoryNoteId = patch.memoryNoteId.trim()
   if (patch.timeoutMs !== undefined && Number.isFinite(patch.timeoutMs) && patch.timeoutMs > 0) {
     next.timeoutMs = Math.floor(patch.timeoutMs)
@@ -97,6 +99,7 @@ export function patchConfig(current: TriliumConfig, patch: TriliumConfigPatch): 
 export function toView(config: TriliumConfig): TriliumConfigView {
   return {
     baseUrl: config.baseUrl,
+    memoryEnabled: config.memoryEnabled,
     memoryNoteId: config.memoryNoteId,
     timeoutMs: config.timeoutMs,
     autoInject: config.autoInject,
@@ -120,7 +123,7 @@ export function validatePatch(patch: unknown): string | undefined {
   if (p.timeoutMs !== undefined && (typeof p.timeoutMs !== 'number' || !Number.isFinite(p.timeoutMs) || p.timeoutMs < 1 || p.timeoutMs > 120000)) {
     return 'timeoutMs must be an integer in 1..120000'
   }
-  for (const key of ['autoInject', 'deleteConfirm', 'announceToAgent'] as const) {
+  for (const key of ['memoryEnabled', 'autoInject', 'deleteConfirm', 'announceToAgent'] as const) {
     if (p[key] !== undefined && typeof p[key] !== 'boolean') return key + ' must be a boolean'
   }
   return undefined

@@ -5,6 +5,7 @@ import { DEFAULT_CONFIG, TRILIUM_API, TRILIUM_API_BASE } from '../lib/protocol.j
 test('DEFAULT_CONFIG has no user-specific defaults', () => {
   assert.equal(DEFAULT_CONFIG.baseUrl, '')
   assert.equal(DEFAULT_CONFIG.memoryNoteId, '')
+  assert.equal(DEFAULT_CONFIG.memoryEnabled, true)
   assert.equal(DEFAULT_CONFIG.timeoutMs, 15000)
   assert.equal(DEFAULT_CONFIG.autoInject, true)
   assert.equal(DEFAULT_CONFIG.deleteConfirm, true)

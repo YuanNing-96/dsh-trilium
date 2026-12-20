@@ -9,6 +9,8 @@ import { type TriliumConfigView } from './protocol.ts';
 /** Route family dependencies. */
 export interface TriliumRoutesDeps {
     etapi: TriliumEtapi;
+    /** Called after a saved config changes the memory master switch. */
+    onMemoryEnabledChange?: (enabled: boolean) => void;
 }
 /**
  * Build every /api/dsh-trilium route (exact paths).

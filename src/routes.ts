@@ -69,6 +69,8 @@ function queryParam(url: URL, name: string): string | undefined {
 /** Route family dependencies. */
 export interface TriliumRoutesDeps {
   etapi: TriliumEtapi
+  /** Called after a saved config changes the memory master switch. */
+  onMemoryEnabledChange?: (enabled: boolean) => void
 }
 
 /**
@@ -77,7 +79,7 @@ export interface TriliumRoutesDeps {
  * @returns the routes array.
  */
 export function makeRoutes(deps: TriliumRoutesDeps): WebRoute[] {
-  const { etapi } = deps
+  const { etapi, onMemoryEnabledChange } = deps
 
   const routes: WebRoute[] = [
     // ---------------------------------------------------------- config
@@ -111,6 +113,7 @@ export function makeRoutes(deps: TriliumRoutesDeps): WebRoute[] {
         const current = readConfig()
         const next = patchConfig(current, body as unknown as TriliumConfigPatch)
         writeConfig(next)
+        if (current.memoryEnabled !== next.memoryEnabled) onMemoryEnabledChange?.(next.memoryEnabled)
         writeJson(res, 200, { config: toView(next) })
       },
     },

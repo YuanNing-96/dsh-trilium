@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## [0.2.1] - 2026-12-20
+
+### Fixed
+
+- Connection-test failures are now returned as a successful API response with
+  the real probe error in `result.error`; the plugin card therefore shows the
+  upstream status/body instead of a misleading generic `HTTP 502`.
+
+### Added
+
+- A `memoryEnabled` master switch on the plugin page. When off, the host hides
+  `trilium_remember` / `trilium_recall`, stops injecting the memory index, and
+  switches the system-prompt guidance to notes-only wording. Notes and
+  weekly-report tools remain available. Existing profiles default the switch
+  to on.
+
 ## [0.2.0] - 2026-12-20
 
 ### Changed

@@ -29,6 +29,7 @@ export type TriliumSettingsCardProps =
 interface Form {
   baseUrl: string
   token: string
+  memoryEnabled: boolean
   memoryNoteId: string
   timeoutMs: string
   autoInject: boolean
@@ -39,6 +40,7 @@ interface Form {
 const EMPTY: Form = {
   baseUrl: '',
   token: '',
+  memoryEnabled: true,
   memoryNoteId: '',
   timeoutMs: '15000',
   autoInject: true,
@@ -134,6 +136,7 @@ export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
       setForm({
         baseUrl: config.baseUrl,
         token: '',
+        memoryEnabled: config.memoryEnabled,
         memoryNoteId: config.memoryNoteId,
         timeoutMs: String(config.timeoutMs),
         autoInject: config.autoInject,
@@ -157,6 +160,7 @@ export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
       const config: TriliumConfigView = await api.putConfig({
         baseUrl: form.baseUrl,
         token: form.token,
+        memoryEnabled: form.memoryEnabled,
         memoryNoteId: form.memoryNoteId,
         timeoutMs: Number.parseInt(form.timeoutMs, 10),
         autoInject: form.autoInject,
@@ -202,9 +206,10 @@ export function TriliumSettingsCard(props: TriliumSettingsCardProps) {
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <TextField id="tri-base-url" label={t('settings.baseUrl')} hint={t('settings.baseUrlHint')} value={form.baseUrl} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, baseUrl: v })); setSaved(false) }} />
             <TextField id="tri-token" label={t('settings.token')} hint={t('settings.tokenHint')} value={form.token} disabled={saving} password placeholder={form.tokenSet ? '已配置（留空保持不变）' : '粘贴 ETAPI token'} onEdit={(v) => { setForm(p => ({ ...p, token: v })); setSaved(false) }} />
-            <TextField id="tri-memory" label={t('settings.memoryNoteId')} hint={t('settings.memoryNoteIdHint')} value={form.memoryNoteId} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, memoryNoteId: v })); setSaved(false) }} />
             <TextField id="tri-timeout" label={t('settings.timeoutMs')} hint={t('settings.timeoutMsHint')} value={form.timeoutMs} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, timeoutMs: v })); setSaved(false) }} />
-            <Toggle id="tri-auto-inject" label={t('settings.autoInject')} hint={t('settings.autoInjectHint')} checked={form.autoInject} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, autoInject: v })); setSaved(false) }} />
+            <Toggle id="tri-memory-enabled" label={t('settings.memoryEnabled')} hint={t('settings.memoryEnabledHint')} checked={form.memoryEnabled} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, memoryEnabled: v })); setSaved(false) }} />
+            <TextField id="tri-memory" label={t('settings.memoryNoteId')} hint={t('settings.memoryNoteIdHint')} value={form.memoryNoteId} disabled={saving || !form.memoryEnabled} onEdit={(v) => { setForm(p => ({ ...p, memoryNoteId: v })); setSaved(false) }} />
+            <Toggle id="tri-auto-inject" label={t('settings.autoInject')} hint={t('settings.autoInjectHint')} checked={form.autoInject} disabled={saving || !form.memoryEnabled} onEdit={(v) => { setForm(p => ({ ...p, autoInject: v })); setSaved(false) }} />
             <Toggle id="tri-delete-confirm" label={t('settings.deleteConfirm')} hint={t('settings.deleteConfirmHint')} checked={form.deleteConfirm} disabled={saving} onEdit={(v) => { setForm(p => ({ ...p, deleteConfirm: v })); setSaved(false) }} />
 
             {saved ? <p style={successStyle}>{t('settings.saved')}</p> : null}

@@ -10,8 +10,12 @@
  */
 import type { TriliumEtapi } from './etapi.ts';
 import type { TriliumConfig } from './protocol.ts';
-/** Static guidance: announced to every agent (the plugin's memory contract). */
-export declare const TRILIUM_GUIDANCE: string;
+/**
+ * Static guidance announced to every agent. The memory contract is included
+ * only while the memory master switch is on, so disabling memory leaves
+ * Trilium as a pure notes store in the system prompt as well.
+ */
+export declare function triliumGuidance(memoryEnabled: boolean): string;
 /**
  * Build the memory-directory index text (title + type + children count) from
  * ETAPI. Cached 5 minutes; failures are cached briefly too so a flaky server

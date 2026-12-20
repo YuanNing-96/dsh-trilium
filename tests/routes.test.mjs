@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { TRILIUM_API } from '../lib/protocol.js'
 import { makeRoutes } from '../lib/routes.js'
+import { readConfig } from '../lib/store.js'
 
 async function withSandbox(fn) {
   const sandbox = mkdtempSync(join(tmpdir(), 'dsh-trilium-routes-'))
@@ -70,5 +71,24 @@ test('connection-test failure returns 200 with the real probe error', async () =
     } finally {
       globalThis.fetch = originalFetch
     }
+  })
+})
+
+test('saving the memory switch notifies the host and persists the value', async () => {
+  await withSandbox(async () => {
+    const changes = []
+    const route = makeRoutes({
+      etapi: {},
+      onMemoryEnabledChange: enabled => changes.push(enabled),
+    }).find(entry => entry.path === TRILIUM_API.config)
+    assert.ok(route)
+
+    const { res, state } = captureResponse()
+    await route.handler(fakeRequest('PUT', { memoryEnabled: false }), res)
+
+    assert.equal(state.status, 200)
+    assert.deepEqual(changes, [false])
+    assert.equal(readConfig().memoryEnabled, false)
+    assert.equal(JSON.parse(state.body).config.memoryEnabled, false)
   })
 })

@@ -15,7 +15,9 @@ configuration card.
 ## Highlights
 
 - **Memory**: `trilium_remember` / `trilium_recall` scoped to a memory directory,
-  plus auto-injected memory index at session start (toggleable).
+  plus auto-injected memory index at session start (toggleable). A memory
+  master switch disables the memory tools, index injection, and memory
+  guidance, leaving Trilium as a notes-only store.
 - **Notes**: create / read / update / delete / undelete, tree browsing, cloning
   (multi-folder reuse), attributes (label/relation), revisions.
 - **Search**: Trilium full-text syntax (`"exact phrase"`, `#label`, subtree scoping).

@@ -21,7 +21,7 @@ export const zh = {
   'settings.invalidNumber': '请输入数字，留空则使用默认值。',
   // dsh-trilium card copy
   'settings.title': 'Trilium 记忆库',
-  'settings.description': 'ETAPI 连接与记忆行为：服务器地址、token、默认记忆目录、自动注入等',
+  'settings.description': 'ETAPI 连接与功能行为：服务器地址、token、记忆开关、默认记忆目录、自动注入等',
   'settings.baseUrl': '服务器地址 (ETAPI base URL)',
   'settings.baseUrlHint': '例如 https://your-host/etapi',
   'settings.token': 'ETAPI token',
@@ -30,12 +30,14 @@ export const zh = {
   'settings.memoryNoteIdHint': 'AI 记忆默认写入此目录（留空则用 root 根笔记）',
   'settings.timeoutMs': '请求超时（毫秒）',
   'settings.timeoutMsHint': '默认 15000（15 秒）',
+  'settings.memoryEnabled': '启用记忆功能',
+  'settings.memoryEnabledHint': '关闭后隐藏 trilium_remember / trilium_recall 工具，不注入记忆索引，也不在系统提示中写入记忆规则；笔记与周报工具保留',
   'settings.autoInject': '会话开始自动注入记忆索引',
   'settings.autoInjectHint': '把记忆目录索引摘要注入每次会话开头，可关闭',
   'settings.deleteConfirm': '删除笔记需 confirm 确认',
   'settings.deleteConfirmHint': '删除笔记进回收站，可恢复',
   'settings.announce': '在系统提示中声明本插件',
-  'settings.announceHint': '向 agent 说明本插件的能力与记忆规则',
+  'settings.announceHint': '向 agent 说明本插件的能力；记忆功能开启时包含记忆规则',
   'settings.enabled': '启用插件',
   'settings.enabledHint': '总开关（工具、路由、提示段）',
   'settings.test': '测试连接',
@@ -53,7 +55,7 @@ export const zh = {
   'panel.empty': '（空）',
   'panel.back': '← 返回',
   'panel.contentEmpty': '（无内容）',
-  'panel.notConfigured': '尚未配置 Trilium：请在 设置 → 插件 → Trilium 记忆库 中填写服务器地址与 token。',
+  'panel.notConfigured': '尚未配置 Trilium：请在 插件 → dsh-trilium 中填写服务器地址与 token。',
   'panel.openSettings': '打开设置',
 }
 

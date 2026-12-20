@@ -27,6 +27,8 @@ export declare const zh: {
     'settings.memoryNoteIdHint': string;
     'settings.timeoutMs': string;
     'settings.timeoutMsHint': string;
+    'settings.memoryEnabled': string;
+    'settings.memoryEnabledHint': string;
     'settings.autoInject': string;
     'settings.autoInjectHint': string;
     'settings.deleteConfirm': string;
